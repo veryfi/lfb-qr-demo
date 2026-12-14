@@ -31,14 +31,15 @@ npm install
 
 ```env
 CLIENT_ID=your_client_id
-API_KEY=vrfk_your_api_key
+USERNAME=your_username
+API_KEY=your_api_key
 LFB_BASE_URL=https://lens.veryfi.com
 API_PORT=3061
 ```
 
-**Client-scoped keys (recommended):** keys that start with `vrfk_` are sent as `Authorization: Bearer <key>` and need no `USERNAME`. The `CLIENT-ID` header is still sent with every request.
+Use a legacy API key together with `USERNAME`; the server sends `Authorization: apikey <username>:<key>` and the `CLIENT-ID` header.
 
-**Legacy keys:** if your key does not start with `vrfk_`, also set `USERNAME=your_username`; the server then sends `Authorization: apikey <username>:<key>`.
+> **Client-scoped (`vrfk_`) keys are not supported yet.** LFB's `/api/generate_qr` only accepts legacy `apikey` credentials today, so the server refuses to start with a `vrfk_` key. The Bearer header code is already in place and will be enabled once LFB supports client-scoped keys.
 
 3. **Start the dev servers:**
 

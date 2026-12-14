@@ -46,10 +46,20 @@ const EVENT_ENDPOINTS = {
 
 // Client-scoped keys (vrfk_...) use Bearer auth and need no username;
 // legacy keys use "apikey <username>:<key>".
+function isClientScopedKey(apiKey) {
+  return apiKey.startsWith("vrfk_");
+}
+
 function authorizationHeader(username, apiKey) {
-  if (apiKey.startsWith("vrfk_")) return `Bearer ${apiKey}`;
+  if (isClientScopedKey(apiKey)) return `Bearer ${apiKey}`;
   return `apikey ${username}:${apiKey}`;
 }
+
+// LFB's /api/generate_qr only accepts "apikey <username>:<key>" today, so a
+// vrfk_ key would get a 401 there. Fail early until LFB supports Bearer keys.
+const LFB_BEARER_UNSUPPORTED =
+  "LFB's /api/generate_qr doesn't accept client-scoped (vrfk_) keys yet; " +
+  "set USERNAME and use a legacy API key.";
 
 function getEndpoint(event) {
   const prefix = (event || "").split(".")[0];
@@ -60,7 +70,10 @@ function getEndpoint(event) {
 app.post("/api/generate-qr", async (req, res) => {
   const { external_id, mode, blueprint, expires_in, base_url } = req.body;
 
-  if (!CLIENT_ID || !API_KEY || (!USERNAME && !API_KEY.startsWith("vrfk_"))) {
+  if (isClientScopedKey(API_KEY)) {
+    return res.status(500).json({ error: LFB_BEARER_UNSUPPORTED });
+  }
+  if (!CLIENT_ID || !USERNAME || !API_KEY) {
     return res.status(500).json({ error: "Missing credentials in .env" });
   }
   if (!LFB_BASE_URL) {
@@ -205,6 +218,11 @@ app.get("/api/webhook-events", (req, res) => {
 app.get("/api/health", (_, res) => {
   res.json({ status: "ok", credentials: !!CLIENT_ID });
 });
+
+if (isClientScopedKey(API_KEY)) {
+  console.error(`[lfb-demo] ${LFB_BEARER_UNSUPPORTED}`);
+  process.exit(1);
+}
 
 app.listen(API_PORT, () => {
   console.log(`[lfb-demo] API server running on http://localhost:${API_PORT}`);
