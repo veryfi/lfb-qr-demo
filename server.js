@@ -44,6 +44,13 @@ const EVENT_ENDPOINTS = {
   anydocument: "any-documents",
 };
 
+// Client-scoped keys (vrfk_...) use Bearer auth and need no username;
+// legacy keys use "apikey <username>:<key>".
+function authorizationHeader(username, apiKey) {
+  if (apiKey.startsWith("vrfk_")) return `Bearer ${apiKey}`;
+  return `apikey ${username}:${apiKey}`;
+}
+
 function getEndpoint(event) {
   const prefix = (event || "").split(".")[0];
   return EVENT_ENDPOINTS[prefix] || "any-documents";
@@ -53,7 +60,7 @@ function getEndpoint(event) {
 app.post("/api/generate-qr", async (req, res) => {
   const { external_id, mode, blueprint, expires_in, base_url } = req.body;
 
-  if (!CLIENT_ID || !USERNAME || !API_KEY) {
+  if (!CLIENT_ID || !API_KEY || (!USERNAME && !API_KEY.startsWith("vrfk_"))) {
     return res.status(500).json({ error: "Missing credentials in .env" });
   }
   if (!LFB_BASE_URL) {
@@ -66,7 +73,7 @@ app.post("/api/generate-qr", async (req, res) => {
       headers: {
         "Content-Type": "application/json",
         "CLIENT-ID": CLIENT_ID,
-        AUTHORIZATION: `apikey ${USERNAME}:${API_KEY}`,
+        AUTHORIZATION: authorizationHeader(USERNAME, API_KEY),
       },
       body: JSON.stringify({
         client_id: CLIENT_ID,
@@ -130,7 +137,7 @@ app.post("/api/webhook", async (req, res) => {
         method: "GET",
         headers: {
           "CLIENT-ID": creds.clientId,
-          AUTHORIZATION: `apikey ${creds.username}:${creds.apiKey}`,
+          AUTHORIZATION: authorizationHeader(creds.username, creds.apiKey),
         },
       });
       if (resp.ok) {
