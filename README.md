@@ -37,6 +37,10 @@ LFB_BASE_URL=https://lens.veryfi.com
 API_PORT=3061
 ```
 
+Use a legacy API key together with `USERNAME`; the server sends `Authorization: apikey <username>:<key>` and the `CLIENT-ID` header.
+
+> **Client-scoped (`vrfk_`) keys are not supported yet.** LFB's `/api/generate_qr` only accepts legacy `apikey` credentials today, so the server refuses to start with a `vrfk_` key. The Bearer header code is already in place and will be enabled once LFB supports client-scoped keys.
+
 3. **Start the dev servers:**
 
 ```bash
